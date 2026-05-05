@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Détails du RDV - Gran Para Salé</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Mobile app background color */
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; display: flex; justify-content: center; }
+        .selected-item { background-color: #c5a059 !important; color: white !important; border-color: #c5a059 !important; }
+        .font-luxury { font-family: 'Playfair Display', serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- THE "MOBILE APP" CONTAINER -->
+    <div class="w-full max-w-md bg-white min-h-screen relative shadow-2xl flex flex-col">
+        
+        <!-- Header -->
+        <div class="border-b sticky top-0 bg-white z-20 p-4 flex items-center justify-between">
+            <button onclick="history.back()" class="text-gray-600 hover:text-black">✕</button>
+            <h1 class="text-lg font-semibold text-gray-800">Finaliser le RDV</h1>
+            <div class="w-6"></div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="p-6 space-y-6 flex-1 pb-28">
+            
+            <!-- Display Selection -->
+            <div class="bg-gray-50/50 border border-gray-100 rounded-2xl p-5 text-center">
+                <h2 class="text-[10px] uppercase tracking-widest text-[#c5a059] font-bold mb-1">Votre sélection</h2>
+                <p id="displayServiceName" class="font-luxury text-xl text-gray-800">Soin</p>
+                <p id="displayServicePrice" class="text-[#c5a059] font-bold text-sm mt-1">-- DH</p>
+            </div>
+
+            <!-- 1. Staff -->
+            <div>
+                <h3 class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2">1. Spécialiste</h3>
+                <select id="staffSelect" class="w-full p-3 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:ring-1 focus:ring-[#c5a059]"></select>
+            </div>
+
+            <!-- 2. Date -->
+            <div>
+                <h3 class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2">2. Date</h3>
+                <div id="dateContainer" class="flex space-x-2 overflow-x-auto pb-2 no-scrollbar">
+                    <!-- JS injects dates here -->
+                </div>
+            </div>
+
+            <!-- 3. Time -->
+            <div>
+                <h3 class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2">3. Heure</h3>
+                <div id="timeContainer" class="grid grid-cols-4 gap-2">
+                    <!-- JS injects times here -->
+                </div>
+            </div>
+
+            <!-- 4. Contact -->
+            <div>
+                <h3 class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2">4. Vos Coordonnées</h3>
+                <input type="text" id="clientName" placeholder="Votre nom complet" class="w-full p-3 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:ring-1 focus:ring-[#c5a059]">
+            </div>
+        </div>
+
+        <!-- Confirm Button (Fixed inside the mobile container) -->
+        <div class="absolute bottom-0 w-full p-4 bg-white border-t z-30">
+            <button onclick="confirmAndSend()" class="w-full bg-black text-white py-3.5 rounded-xl font-bold text-sm shadow-lg hover:scale-[1.01] transition">
+                Confirmer le RDV
+            </button>
+        </div>
+    </div>
+
+   <script type="module">
+    import { db } from './firebase-config.js';
+    import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const staffList = JSON.parse(localStorage.getItem('granParaStaff')) || [
+        {id: '1', name: 'Fatima Alami'}, 
+        {id: '2', name: 'Amina Benkirane'}, 
+        {id: '3', name: 'Sofia Tazi'}
+    ];
+    document.getElementById('staffSelect').innerHTML = staffList.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const nameFromUrl = urlParams.get('service') || "Soin";
+    const priceFromUrl = urlParams.get('price') || "";
+
+    document.getElementById('displayServiceName').innerText = nameFromUrl;
+    document.getElementById('displayServicePrice').innerText = priceFromUrl;
+
+    let selectedDate = ""; 
+    let selectedTime = "";
+
+    // Dates
+    const dateContainer = document.getElementById('dateContainer');
+    for(let i=0; i<14; i++) {
+        let d = new Date(); d.setDate(d.getDate() + i);
+        let dateStr = d.toISOString().split('T')[0];
+        let div = document.createElement('div');
+        div.className = "flex-shrink-0 w-16 h-16 bg-white border border-gray-200 rounded-xl flex flex-col items-center justify-center cursor-pointer transition";
+        div.innerHTML = `<span class="text-[10px] text-gray-400 uppercase">${d.toLocaleDateString('fr', {month: 'short'})}</span><span class="font-bold text-sm text-gray-800">${d.getDate()}</span>`;
+        div.onclick = () => {
+            document.querySelectorAll('#dateContainer div').forEach(el => el.classList.remove('selected-item'));
+            div.classList.add('selected-item');
+            selectedDate = dateStr;
+        };
+        dateContainer.appendChild(div);
+    }
+
+    // Heures
+    const timeContainer = document.getElementById('timeContainer');
+    ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"].forEach(t => {
+        let btn = document.createElement('button');
+        btn.className = "p-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 cursor-pointer transition";
+        btn.innerText = t;
+        btn.onclick = () => {
+            document.querySelectorAll('#timeContainer button').forEach(el => el.classList.remove('selected-item'));
+            btn.classList.add('selected-item');
+            selectedTime = t;
+        };
+        timeContainer.appendChild(btn);
+    });
+
+    window.confirmAndSend = async function() {
+        const client = document.getElementById('clientName').value;
+        const staffName = document.getElementById('staffSelect').value;
+        if(!client || !selectedDate || !selectedTime) return alert("Veuillez tout remplir.");
+
+        const btn = event.target;
+        btn.innerText = "Chargement...";
+        btn.disabled = true;
+
+        try {
+            await addDoc(collection(db, "bookings"), {
+                clientName: client,
+                service: nameFromUrl, // <---- C'EST ICI LA MODIFICATION CLÉ !
+                servicePrice: priceFromUrl,
+                date: selectedDate,
+                time: selectedTime,
+                specialist: staffName,
+                status: "En attente",
+                createdAt: serverTimestamp()
+            });
+            alert("Rendez-vous confirmé avec succès !");
+            window.location.href = "index.html"; 
+        } catch (error) {
+            console.error(error);
+            alert("Erreur lors de la réservation !");
+            btn.innerText = "Confirmer le RDV";
+            btn.disabled = false;
+        }
+    }
+
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion WhatsApp - Gran Para</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8f7f5; }
+        .font-luxury { font-family: 'Playfair Display', serif; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-[#f8f7f5]">
+    <script src="admin-sidebar.js"></script>
+
+    <main class="flex-1 p-8 overflow-y-auto">
+        <h2 class="text-2xl font-bold font-luxury mb-6">Automatisation WhatsApp</h2>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Template Editor -->
+            <div class="bg-white p-8 rounded-3xl shadow-sm border border-gray-100">
+                <h3 class="font-bold mb-4 font-luxury">Modèles de messages</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs font-bold text-gray-400">Confirmation RDV</label>
+                        <textarea id="confMsg" class="w-full p-4 bg-gray-50 rounded-2xl text-sm" rows="3">Bonjour {name}, votre RDV pour {service} est confirmé pour le {date} à {time}. Au plaisir de vous voir !</textarea>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-400">Rappel (24h avant)</label>
+                        <textarea id="remindMsg" class="w-full p-4 bg-gray-50 rounded-2xl text-sm" rows="3">Bonjour {name}, un petit rappel pour votre soin {service} demain à {time}. A bientôt chez Gran Para !</textarea>
+                    </div>
+                    <button onclick="saveTemplates()" class="bg-[#c5a059] text-white px-6 py-3 rounded-2xl font-bold text-sm hover:bg-[#a8864b] transition">Sauvegarder les modèles</button>
+                </div>
+            </div>
+
+            <!-- Quick Send & Robot -->
+            <div class="space-y-8">
+                <div class="bg-white p-8 rounded-3xl shadow-sm border border-gray-100">
+                    <h3 class="font-bold mb-4 text-gray-800 font-luxury">Envoyer un message rapide</h3>
+                    <div class="w-full space-y-4">
+                        <input type="text" id="waPhone" placeholder="Téléphone du client (Ex: 0612345678)" class="w-full p-4 bg-gray-50 rounded-2xl text-sm border-none focus:ring-2 focus:ring-[#c5a059]/30">
+                        <textarea id="waMsg" class="w-full p-4 bg-gray-50 rounded-2xl text-sm border-none focus:ring-2 focus:ring-[#c5a059]/30" rows="3">Bonjour, c'est Gran Para Salé. Nous confirmons votre RDV.</textarea>
+                        <button onclick="sendDirectWhatsApp()" class="w-full bg-[#25D366] text-white py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-green-600 transition">
+                            <i data-lucide="send" class="w-4 h-4"></i> Envoyer sur WhatsApp
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ROBOT BUTTON -->
+                <div class="bg-gradient-to-br from-black to-gray-800 p-8 rounded-3xl text-white shadow-lg">
+                    <h3 class="font-bold mb-2 font-luxury flex items-center gap-2"><i data-lucide="bot" class="text-[#c5a059]"></i> Robot Rappels</h3>
+                    <p class="text-xs text-gray-300 mb-6">Lancez l'envoi automatique des rappels pour tous les RDV de demain.</p>
+                    <button onclick="triggerRobot()" class="w-full bg-[#c5a059] py-3 rounded-2xl font-bold text-sm hover:bg-[#a8864b] transition">Lancer les rappels (Robot)</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        // Load templates on start
+        window.onload = () => {
+            if(localStorage.getItem('waConfMsg')) document.getElementById('confMsg').value = localStorage.getItem('waConfMsg');
+            if(localStorage.getItem('waRemindMsg')) document.getElementById('remindMsg').value = localStorage.getItem('waRemindMsg');
+        };
+
+        function saveTemplates() {
+            localStorage.setItem('waConfMsg', document.getElementById('confMsg').value);
+            localStorage.setItem('waRemindMsg', document.getElementById('remindMsg').value);
+            alert("Modèles sauvegardés !");
+        }
+
+        function sendDirectWhatsApp() {
+            const phone = document.getElementById('waPhone').value.replace(/\s/g, '');
+            const msg = document.getElementById('waMsg').value;
+            const formattedPhone = phone.startsWith('0') ? '212' + phone.substring(1) : phone;
+            window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function getWhatsAppLink(phone) {
+            const cleanPhone = String(phone).replace(/\s/g, '');
+            return cleanPhone.startsWith('0') ? '212' + cleanPhone.substring(1) : cleanPhone;
+        }
+
+        function triggerRobot() {
+            const appointments = JSON.parse(localStorage.getItem('granParaBookings')) || [];
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const tomStr = tomorrow.toISOString().split('T')[0];
+
+            const pendingBookings = appointments.filter(a => a.date === tomStr && a.status !== 'Confirmé');
+
+            if(pendingBookings.length === 0) return alert("Aucun rappel à envoyer pour demain.");
+
+            pendingBookings.forEach((app, index) => {
+                setTimeout(() => {
+                    const template = localStorage.getItem('waRemindMsg') || "Bonjour {name}, rappel RDV {service} demain à {time}.";
+                    const msg = template
+                        .replace('{name}', app.client)
+                        .replace('{service}', app.service)
+                        .replace('{time}', app.time);
+                    
+                    window.open(`https://wa.me/${getWhatsAppLink(app.phone || '0600000000')}?text=${encodeURIComponent(msg)}`, '_blank');
+                }, index * 2000);
+            });
+        }
+    </script>
+</body>
+</html>

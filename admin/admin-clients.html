@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi Clients - Gran Para</title>
+    
+    <!-- Scripts & Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8f7f5; }
+        .font-luxury { font-family: 'Playfair Display', serif; }
+        
+        /* THE NEW VISIBLE SLIDE BAR (Custom Scrollbar) */
+        .custom-scrollbar { overflow-x: auto; padding-bottom: 8px; }
+        .custom-scrollbar::-webkit-scrollbar { height: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f3f4f6; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; border: 2px solid #f3f4f6; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #c5a059; cursor: pointer; }
+    </style>
+</head>
+
+<body class="flex h-screen overflow-hidden">
+    
+    <!-- SIDEBAR INJECTION -->
+    <script src="admin-sidebar.js"></script>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+        
+        <!-- Header -->
+        <header class="bg-white p-6 border-b border-gray-100 flex items-center justify-between z-10">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800 font-luxury">Suivi des Packs Clients</h2>
+                <p class="text-sm text-gray-400 font-medium italic">Gérez les paiements, remarques et séances.</p>
+            </div>
+            <button onclick="openEditModal(null)" class="bg-black text-white px-6 py-3 rounded-2xl text-xs font-bold flex items-center space-x-2 shadow-lg active:scale-95 transition">
+                <i data-lucide="user-plus" class="w-4 h-4 text-[#c5a059]"></i><span>Nouveau Pack</span>
+            </button>
+        </header>
+
+        <!-- SEARCH BAR -->
+        <div class="px-8 pt-6 pb-2">
+            <div class="relative max-w-md">
+                <i data-lucide="search" class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                <input type="text" id="clientSearch" oninput="renderClients()" placeholder="Rechercher par nom ou téléphone..." class="w-full pl-12 pr-4 py-3 bg-white border border-gray-100 rounded-2xl outline-none focus:ring-2 focus:ring-[#c5a059]/30 transition-all text-sm shadow-sm font-medium">
+            </div>
+        </div>
+
+        <!-- TABLE AREA -->
+        <section class="flex-1 p-8 pt-4 overflow-hidden flex flex-col">
+            <div class="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm overflow-hidden flex-1 flex flex-col">
+                <div class="custom-scrollbar flex-1">
+                    <table class="w-full text-left border-collapse text-sm min-w-[1800px]">
+                        <thead class="bg-gray-50 text-[10px] uppercase tracking-widest font-bold text-gray-400 sticky top-0 z-10">
+                            <tr>
+                                <th class="p-4 pl-8 border-b border-gray-100 w-48">Nom et Prénom</th>
+                                <th class="p-4 border-b border-gray-100 w-32">Téléphone</th>
+                                <th class="p-4 border-b border-gray-100 w-40">Zone Traitée</th>
+                                <th class="p-4 border-b border-gray-100 w-24">Prix Total</th>
+                                <th class="p-4 border-b border-gray-100 w-24">Avance</th>
+                                <th class="p-4 border-b border-gray-100 w-32">Reste à Payer</th>
+                                <th class="p-4 border-b border-gray-100 w-48">Remarque</th>
+                                <th class="p-4 border-b border-gray-100">Détail des Séances</th>
+                                <th class="p-4 pr-8 text-right border-b border-gray-100 w-24">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clientsList" class="divide-y divide-gray-50">
+                            <!-- Data injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FULL CONTROL MODAL (COMPACT LAYOUT) -->
+    <div id="editModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] w-full max-w-2xl p-6 md:p-8 shadow-2xl transition-all max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <h3 id="modalTitle" class="text-xl font-bold mb-4 text-gray-800 font-luxury">Nouveau Pack Client</h3>
+            <div class="space-y-3"> 
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-[10px] uppercase tracking-widest font-bold text-gray-400">Nom Complet</label><input type="text" id="clientName" class="w-full p-2.5 bg-gray-50 rounded-xl outline-none focus:ring-2 focus:ring-[#c5a059]/30 text-sm"></div>
+                    <div><label class="text-[10px] uppercase tracking-widest font-bold text-gray-400">Téléphone (WhatsApp)</label><input type="text" id="clientPhone" placeholder="Ex: 0612345678" class="w-full p-2.5 bg-gray-50 rounded-xl outline-none focus:ring-2 focus:ring-[#c5a059]/30 text-sm"></div>
+                </div>
+                <div><label class="text-[10px] uppercase tracking-widest font-bold text-gray-400">Zone Traitée</label><input type="text" id="packName" placeholder="Ex: Corps Complet" class="w-full p-2.5 bg-gray-50 rounded-xl outline-none focus:ring-2 focus:ring-[#c5a059]/30 text-sm"></div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div><label class="text-[10px] uppercase tracking-widest font-bold text-gray-400">Prix Total</label><input type="number" id="totalPrice" oninput="updateRemaining()" class="w-full p-2.5 bg-gray-50 rounded-xl outline-none focus:ring-2 focus:ring-[#c5a059]/30 text-sm"></div>
+                    <div><label class="text-[10px] uppercase tracking-widest font-bold text-gray-400">Avance</label><input type="number" id="advance" oninput="updateRemaining()" class="w-full p-2.5 bg-gray-50 rounded-xl outline-none focus:ring-2 focus:ring-[#c5a059]/30 text-sm"></div>
+                    <div><label class="text-[10px] uppercase tracking-widest font-bold text-gray-400">Reste à Payer</label><input type="number" id="remaining" class="w-full p-2.5 bg-gray-100 rounded-xl text-red-500 font-bold text-sm" readonly></div>
+                </div>
+                <div><label class="text-[10px] uppercase tracking-widest font-bold text-gray-400">Remarque</label><input type="text" id="packNotes" placeholder="Ex: Illimitée 2 ans, 3 séances..." class="w-full p-2.5 bg-gray-50 rounded-xl outline-none focus:ring-2 focus:ring-[#c5a059]/30 text-sm"></div>
+                <div><label class="text-[10px] uppercase tracking-widest font-bold text-gray-400">Dates (séparées par virgule)</label><textarea id="sessionDates" placeholder="29/09, 29/10, 29-déc..." class="w-full p-2.5 bg-gray-50 rounded-xl h-16 outline-none focus:ring-2 focus:ring-[#c5a059]/30 text-sm"></textarea></div>
+                <div class="pt-4 flex gap-3">
+                    <button onclick="toggleModal('editModal', false)" class="flex-1 py-2.5 text-gray-500 font-bold hover:bg-gray-50 rounded-xl transition text-sm">Annuler</button>
+                    <button onclick="saveClient()" class="flex-1 py-2.5 bg-black text-white rounded-xl font-bold shadow-lg active:scale-95 transition text-sm">Enregistrer</button>
+                    <button id="deleteBtn" onclick="deleteClient()" class="flex-1 py-2.5 bg-red-50 text-red-600 rounded-xl font-bold hover:bg-red-100 transition text-sm">Supprimer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: ZONES CONTROL MODAL -->
+    <div id="zonesModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] w-full max-w-5xl p-8 shadow-2xl transition-all">
+            <div class="flex justify-between items-center mb-8 border-b border-gray-100 pb-4">
+                <h3 class="text-2xl font-bold text-gray-800 font-luxury">Suivi des Zones : <span id="zoneClientName" class="text-[#c5a059]"></span></h3>
+                <button onclick="toggleZonesModal(false)" class="text-gray-400 hover:text-black transition">✕</button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <!-- Zone 1 -->
+                <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 text-center flex flex-col items-center">
+                    <h4 class="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-4">Jambes Complètes</h4>
+                    <div class="flex items-center justify-center gap-4 bg-white p-2 rounded-xl shadow-sm w-full">
+                        <button onclick="updateZoneCount('jambes', -1)" class="w-10 h-10 flex items-center justify-center bg-red-50 text-red-500 rounded-lg font-bold hover:bg-red-100 transition">-</button>
+                        <span id="count-jambes" class="text-2xl font-bold text-gray-800 w-8">0</span>
+                        <button onclick="updateZoneCount('jambes', 1)" class="w-10 h-10 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-lg font-bold hover:bg-emerald-100 transition">+</button>
+                    </div>
+                </div>
+                <!-- Zone 2 -->
+                <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 text-center flex flex-col items-center">
+                    <h4 class="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-4">Bras Complet</h4>
+                    <div class="flex items-center justify-center gap-4 bg-white p-2 rounded-xl shadow-sm w-full">
+                        <button onclick="updateZoneCount('bras', -1)" class="w-10 h-10 flex items-center justify-center bg-red-50 text-red-500 rounded-lg font-bold hover:bg-red-100 transition">-</button>
+                        <span id="count-bras" class="text-2xl font-bold text-gray-800 w-8">0</span>
+                        <button onclick="updateZoneCount('bras', 1)" class="w-10 h-10 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-lg font-bold hover:bg-emerald-100 transition">+</button>
+                    </div>
+                </div>
+                <!-- Zone 3 -->
+                <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 text-center flex flex-col items-center">
+                    <h4 class="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-4">Maillot</h4>
+                    <div class="flex items-center justify-center gap-4 bg-white p-2 rounded-xl shadow-sm w-full">
+                        <button onclick="updateZoneCount('maillot', -1)" class="w-10 h-10 flex items-center justify-center bg-red-50 text-red-500 rounded-lg font-bold hover:bg-red-100 transition">-</button>
+                        <span id="count-maillot" class="text-2xl font-bold text-gray-800 w-8">0</span>
+                        <button onclick="updateZoneCount('maillot', 1)" class="w-10 h-10 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-lg font-bold hover:bg-emerald-100 transition">+</button>
+                    </div>
+                </div>
+                <!-- Zone 4 -->
+                <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 text-center flex flex-col items-center">
+                    <h4 class="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-4">Aisselle</h4>
+                    <div class="flex items-center justify-center gap-4 bg-white p-2 rounded-xl shadow-sm w-full">
+                        <button onclick="updateZoneCount('aisselle', -1)" class="w-10 h-10 flex items-center justify-center bg-red-50 text-red-500 rounded-lg font-bold hover:bg-red-100 transition">-</button>
+                        <span id="count-aisselle" class="text-2xl font-bold text-gray-800 w-8">0</span>
+                        <button onclick="updateZoneCount('aisselle', 1)" class="w-10 h-10 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-lg font-bold hover:bg-emerald-100 transition">+</button>
+                    </div>
+                </div>
+                <!-- Zone 5 -->
+                <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 text-center flex flex-col items-center">
+                    <h4 class="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-4">Visage</h4>
+                    <div class="flex items-center justify-center gap-4 bg-white p-2 rounded-xl shadow-sm w-full">
+                        <button onclick="updateZoneCount('visage', -1)" class="w-10 h-10 flex items-center justify-center bg-red-50 text-red-500 rounded-lg font-bold hover:bg-red-100 transition">-</button>
+                        <span id="count-visage" class="text-2xl font-bold text-gray-800 w-8">0</span>
+                        <button onclick="updateZoneCount('visage', 1)" class="w-10 h-10 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-lg font-bold hover:bg-emerald-100 transition">+</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 flex justify-end">
+                <button onclick="toggleZonesModal(false)" class="bg-black text-white px-8 py-3 rounded-xl font-bold shadow-lg hover:scale-95 transition">Terminé</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT LOGIC -->
+    <script type="module">
+    // 1. CONNEXION FIREBASE
+    import { db } from '../firebase-config.js';
+    import { 
+        collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, query, orderBy 
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    let clients = [];
+    let currentEditingClientId = null;
+    let currentEditingPackId = null;
+    let activeZoneClientId = null;
+
+    // 2. ÉCOUTEUR TEMPS RÉEL (Récupère Basma, Mouad, etc.)
+    const q = query(collection(db, "clients"));
+    onSnapshot(q, (snapshot) => {
+        clients = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderClients();
+    });
+
+    // 3. LOGIQUE D'AFFICHAGE
+    window.renderClients = function() {
+        const list = document.getElementById('clientsList');
+        const searchTerm = document.getElementById('clientSearch').value.toLowerCase();
+        list.innerHTML = '';
+
+        const filtered = clients.filter(c => c.name.toLowerCase().includes(searchTerm) || c.phone.includes(searchTerm));
+
+        filtered.forEach(client => {
+            client.packs.forEach(pack => {
+                const remaining = pack.totalPrice - pack.advance;
+                const remainingColor = remaining > 0 ? "text-red-500" : "text-emerald-500";
+                const cleanPhone = client.phone.replace(/\s/g, '');
+                const waLink = cleanPhone.startsWith('0') ? '212' + cleanPhone.substring(1) : cleanPhone;
+                
+                const row = document.createElement('tr');
+                row.className = "hover:bg-gray-50 transition-all group";
+                row.innerHTML = `
+                    <td class="p-4 pl-8 font-bold text-gray-800 cursor-pointer hover:text-[#c5a059]" onclick="openZonesModal('${client.id}')">
+                        ${client.name} <i data-lucide="external-link" class="w-3 h-3 inline opacity-50"></i>
+                    </td>
+                    <td class="p-4">
+                        <a href="https://wa.me/${waLink}" target="_blank" class="inline-flex items-center gap-1.5 text-sm font-bold text-[#25D366] bg-green-50 px-3 py-1.5 rounded-lg">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i> ${client.phone}
+                        </a>
+                    </td>
+                    <td class="p-4"><span class="font-semibold text-purple-600 bg-purple-50 px-3 py-1.5 rounded-lg">${pack.name}</span></td>
+                    <td class="p-4 font-bold text-gray-800">${pack.totalPrice} DH</td>
+                    <td class="p-4 font-bold text-gray-500">${pack.advance} DH</td>
+                    <td class="p-4 font-black ${remainingColor}">${remaining} DH</td>
+                    <td class="p-4 text-xs italic text-gray-500">${pack.notes || '-'}</td>
+                    <td class="p-4 flex flex-wrap gap-2">
+                        ${pack.sessions.map((s, i) => `
+                            <button onclick="toggleSession('${client.id}', '${pack.id}', ${i})" class="${s.done ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-400'} px-3 py-1 rounded-lg text-xs font-bold">
+                                ${s.date}
+                            </button>
+                        `).join('')}
+                    </td>
+                    <td class="p-4 pr-8 text-right flex gap-2">
+                        <button onclick="openEditModal('${client.id}', '${pack.id}')" class="p-2 text-gray-400 hover:text-[#c5a059]"><i data-lucide="edit" class="w-4 h-4"></i></button>
+                        <button onclick="deleteClient('${client.id}')" class="p-2 text-red-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                `;
+                list.appendChild(row);
+            });
+        });
+        lucide.createIcons();
+    }
+
+    // 4. SAUVEGARDE DANS FIREBASE (La clé pour les stats)
+    window.saveClient = async function() {
+        const name = document.getElementById('clientName').value;
+        const phone = document.getElementById('clientPhone').value;
+        const packName = document.getElementById('packName').value;
+        const totalPrice = parseFloat(document.getElementById('totalPrice').value) || 0;
+        const advance = parseFloat(document.getElementById('advance').value) || 0;
+        const notes = document.getElementById('packNotes').value;
+        const sessionDates = document.getElementById('sessionDates').value.split(',').map(s => ({ date: s.trim(), done: false })).filter(s => s.date);
+
+        if(!name || !totalPrice) return alert("Nom et Prix obligatoires !");
+
+        try {
+            if (currentEditingClientId) {
+                // MISE À JOUR
+                const clientRef = doc(db, "clients", currentEditingClientId);
+                await updateDoc(clientRef, {
+                    name, phone,
+                    packs: [{ id: currentEditingPackId, name: packName, totalPrice, advance, notes, sessions: sessionDates }]
+                });
+            } else {
+                // CRÉATION
+                await addDoc(collection(db, "clients"), {
+                    name, phone,
+                    zones: { jambes: 0, bras: 0, maillot: 0, aisselle: 0, visage: 0 },
+                    packs: [{ id: Date.now(), name: packName, totalPrice, advance, notes, sessions: sessionDates }]
+                });
+            }
+            toggleModal('editModal', false);
+        } catch (e) { alert("Erreur Firebase"); }
+    }
+
+    // 5. GESTION DES ZONES ET SESSIONS
+    window.updateZoneCount = async function(zone, delta) {
+        const client = clients.find(c => c.id === activeZoneClientId);
+        if (client) {
+            const newCount = Math.max(0, (client.zones[zone] || 0) + delta);
+            const clientRef = doc(db, "clients", client.id);
+            await updateDoc(clientRef, { [`zones.${zone}`]: newCount });
+            document.getElementById(`count-${zone}`).innerText = newCount;
+        }
+    }
+
+    window.toggleSession = async function(clientId, packId, index) {
+        const client = clients.find(c => c.id === clientId);
+        const pack = client.packs.find(p => p.id == packId);
+        pack.sessions[index].done = !pack.sessions[index].done;
+        await updateDoc(doc(db, "clients", clientId), { packs: client.packs });
+    }
+
+    window.deleteClient = async function(id) {
+        if (!confirm("Supprimer ce client ?")) return;
+        await deleteDoc(doc(db, "clients", id));
+    }
+
+    // FONCTIONS UI
+    window.toggleModal = (id, show) => {
+        const m = document.getElementById(id);
+        show ? m.classList.replace('hidden', 'flex') : m.classList.replace('flex', 'hidden');
+    }
+
+    window.openEditModal = (clientId, packId) => {
+        currentEditingClientId = clientId;
+        currentEditingPackId = packId;
+        if(clientId) {
+            const c = clients.find(c => c.id === clientId);
+            const p = c.packs.find(p => p.id == packId);
+            document.getElementById('clientName').value = c.name;
+            document.getElementById('clientPhone').value = c.phone;
+            document.getElementById('totalPrice').value = p.totalPrice;
+            document.getElementById('advance').value = p.advance;
+            document.getElementById('packName').value = p.name;
+            document.getElementById('packNotes').value = p.notes;
+            document.getElementById('sessionDates').value = p.sessions.map(s => s.date).join(', ');
+            document.getElementById('deleteBtn').style.display = 'block';
+        } else {
+            document.getElementById('modalTitle').innerText = "Nouveau Pack";
+            document.querySelectorAll('#editModal input, #editModal textarea').forEach(i => i.value = '');
+            document.getElementById('deleteBtn').style.display = 'none';
+        }
+        toggleModal('editModal', true);
+    }
+
+    window.openZonesModal = (clientId) => {
+        activeZoneClientId = clientId;
+        const c = clients.find(c => c.id === clientId);
+        document.getElementById('zoneClientName').innerText = c.name;
+        ['jambes', 'bras', 'maillot', 'aisselle', 'visage'].forEach(z => {
+            document.getElementById(`count-${z}`).innerText = c.zones[z] || 0;
+        });
+        toggleModal('zonesModal', true);
+    }
+
+    window.updateRemaining = () => {
+        const t = parseFloat(document.getElementById('totalPrice').value) || 0;
+        const a = parseFloat(document.getElementById('advance').value) || 0;
+        document.getElementById('remaining').value = t - a;
+    }
+    
+    window.toggleZonesModal = (s) => toggleModal('zonesModal', s);
+
+</script>
+</body>
+</html>

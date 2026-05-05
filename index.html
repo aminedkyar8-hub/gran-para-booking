@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gran Para Salé - Services</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #fcfaf8; }
+        .card-gold { border-left: 4px solid #c5a059; }
+    </style>
+</head>
+<body class="pb-10">
+
+    <!-- Header -->
+    <div class="bg-white border-b sticky top-0 z-10 p-4 flex items-center justify-between">
+        <a href="home.html" class="text-gray-600">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+        </a>
+        <h1 id="pageTitle" class="text-xl font-semibold text-gray-800 capitalize">Services</h1>
+        <div class="w-6"></div>
+    </div>
+
+    <div class="p-4 max-w-md mx-auto space-y-4">
+        <p id="pageNotice" class="text-sm text-gray-500 italic mb-6"></p>
+        
+        <!-- This container will be filled by JavaScript -->
+        <div id="servicesList" class="space-y-4"></div>
+    </div>
+
+    <script>
+        // THE DATA FROM YOUR IMAGES
+        // THE FULL DATA FROM YOUR IMAGES
+        const data = {
+            hydrafacial: {
+                title: "Hydrafacial",
+                notice: "Chaque prestation inclut une dermo-analyse pour adapter le soin aux besoins spécifiques de votre peau.",
+                items: [
+                    { name: "Hydrafacial Coréen 🇰🇷", desc: "Purifie la peau, resserre les pores et apporte un éclat naturel avec produits coréens.", price: "350 DH" },
+                    { name: "Hydrafacial The Ordinary", desc: "Soin complet utilisant des produits THE Ordinary pour nettoyer, exfolier et hydrater.", price: "350 DH" },
+                    { name: "Hydrafacial BIO", desc: "Un soin doux aux actifs naturels tout en ravivant l’éclat du teint.", price: "350 DH" },
+                    { name: "Hydrafacial Grains de Melia", desc: "Soin délicat pour retirer les grains de milia sous les yeux et rafraîchir le contour.", price: "600 DH" },
+                    { name: "Hydrafacial Anti-acne", desc: "Spécialement conçu pour traiter l’acné, purifier la peau et révéler un teint net.", price: "450 DH" },
+                    { name: "Hydrafacial FILORGA", desc: "Soin d’exception pour purifier, lisser et illuminer offrant un éclat radieux.", price: "500 DH" }
+                ]
+            },
+            soins_visage: {
+                title: "Soins Visage",
+                notice: "Soins esthétiques avancés pour le visage.",
+                items: [
+                    { name: "Microneedling", desc: "Stimulation du collagène pour une peau lisse.", price: "500 DH" },
+                    { name: "Microneedling + PRP Visage", desc: "Soin régénérant profond au PRP.", price: "700 DH" },
+                    { name: "Lip Booster", desc: "Hydratation intense et volume des lèvres.", price: "200 DH" },
+                    { name: "Oxygen Skin Boost", desc: "Oxygénation et coup d'éclat immédiat.", price: "700 DH" }
+                ]
+            },
+             soins_capillaires: {
+                title: "Soins Capillaires",
+                notice: "Traitements avancés contre la chute et pour la repousse.",
+                items: [
+                    { name: "PRP + Mésohair", desc: "Traitement complet pour stimuler la repousse et densifier la chevelure.", price: "900 DH" },
+                    { name: "Mésohair", desc: "Injection de nutriments essentiels pour fortifier les cheveux et stopper la chute.", price: "400 DH" }
+                ]
+            },
+            headspa: {
+                title: "Headspa",
+                notice: "Un supplément de 50 DH s'applique pour les cheveux longs.",
+                items: [
+                    { name: "Pack Découverte", desc: "Essence de nos soins pour un premier pas vers une chevelure éclatante.", price: "350 DH" },
+                    { name: "Pack Chute", desc: "Spécialement conçu pour lutter contre la chute des cheveux.", price: "400 DH" },
+                    { name: "Pack Pellicule", desc: "Purifie le cuir chevelu et régule l’excès de sébum.", price: "400 DH" },
+                    { name: "Pack Eczéma", desc: "Soins doux et apaisants pour soulager les irritations.", price: "500 DH" },
+                    { name: "Pack Psoriasis", desc: "Traitement spécialisé pour atténuer les symptômes du psoriasis.", price: "500 DH" },
+                    { name: "Pack VIP", desc: "Accompagnement sur-mesure et expérience de bien-être unique.", price: "500 DH" },
+                    { name: "Pack Kerastase", desc: "Expérience de luxe signée Kerastase : traitement, soin et brillance.", price: "550 DH" }
+                ]
+            },
+            laser: {
+                title: "Laser",
+                notice: "Épilation définitive haute précision. Choisissez votre forfait.",
+                items: [
+                    { name: "Aisselles (1 séance)", desc: "Zone aisselles.", price: "300 DH" },
+                    { name: "Aisselles (3 séances)", desc: "Forfait 3 séances (Promotion).", price: "550 DH" },
+                    { name: "Aisselles (6 séances)", desc: "Forfait complet 6 séances.", price: "1000 DH" },
+                    { name: "Maillot intégral (1 séance)", desc: "Zone maillot complet.", price: "400 DH" },
+                    { name: "Maillot intégral (6 séances)", desc: "Forfait complet 6 séances.", price: "1700 DH" },
+                    { name: "Visage (1 séance)", desc: "Visage complet.", price: "400 DH" },
+                    { name: "Visage (6 séances)", desc: "Forfait complet 6 séances.", price: "1700 DH" },
+                    { name: "Duvet (1 séance)", desc: "Lèvres supérieures.", price: "150 DH" },
+                    { name: "Duvet (6 séances)", desc: "Forfait complet 6 séances.", price: "700 DH" },
+                    { name: "Menton (1 séance)", desc: "Épilation zone menton.", price: "150 DH" },
+                    { name: "Menton (6 séances)", desc: "Forfait complet 6 séances.", price: "700 DH" },
+                    { name: "Demi bras (1 séance)", desc: "Zone demi bras.", price: "400 DH" },
+                    { name: "Demi bras (6 séances)", desc: "Forfait complet 6 séances.", price: "2000 DH" },
+                    { name: "Bras complet (1 séance)", desc: "Épilation bras entiers.", price: "600 DH" },
+                    { name: "Bras complet (6 séances)", desc: "Forfait complet 6 séances.", price: "2900 DH" },
+                    { name: "Demi jambes (6 séances)", desc: "Prix spécial (500 DH par séance).", price: "2300 DH" },
+                    { name: "Jambes complètes (6 séances)", desc: "Prix spécial (700 DH par séance).", price: "2900 DH" },
+                    { name: "Corps complet (6 séances)", desc: "Résultats optimaux tout corps.", price: "6500 DH" },
+                    { name: "Corps complet (1 an)", desc: "Accès illimité pendant 12 mois.", price: "7500 DH" }
+                ]
+            }
+        };
+         const params = new URLSearchParams(window.location.search);
+        const cat = params.get('cat') || 'hydrafacial';
+        const currentData = data[cat];
+
+        document.getElementById('pageTitle').innerText = currentData.title;
+        document.getElementById('pageNotice').innerText = currentData.notice;
+
+        const container = document.getElementById('servicesList');
+        
+        currentData.items.forEach(item => {
+            // --- MODIFICATION ICI : ON PRÉPARE LE LIEN AVEC LE NOM ET LE PRIX ---
+            const sName = encodeURIComponent(item.name);
+            const sPrice = encodeURIComponent(item.price);
+            const bookingUrl = `booking-time.html?service=${sName}&price=${sPrice}`;
+
+            container.innerHTML += `
+                <div class="bg-white p-5 rounded-2xl shadow-sm card-gold">
+                    <h2 class="text-lg font-semibold text-gray-800">${item.name}</h2>
+                    <p class="text-sm text-gray-600 mt-2 leading-relaxed">${item.desc}</p>
+                    <div class="mt-4 flex items-center justify-between">
+                        <span class="text-xl font-bold text-[#c5a059]">${item.price}</span>
+                        <!-- ON UTILISE LE NOUVEAU LIEN bookingUrl -->
+                        <a href="${bookingUrl}" class="bg-black text-white px-6 py-2 rounded-full text-sm font-medium">Réserver</a>
+                    </div>
+                </div>
+            `;
+        });
+    </script>
+   
+</body>
+</html>

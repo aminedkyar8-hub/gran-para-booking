@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planning - Gran Para Salé</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700&display=swap');
+        body { font-family: 'DM Sans', sans-serif; background: #F8F7F5; }
+        .font-luxury { font-family: 'Playfair Display', serif; }
+        .slot { height: 80px; border-bottom: 1px solid #f3f4f6; border-right: 1px solid #f3f4f6; position: relative; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+
+<body class="flex h-screen overflow-hidden">
+    <script src="admin-sidebar.js"></script>
+
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+        <header class="bg-white p-6 border-b border-gray-100 flex items-center justify-between z-10">
+            <div>
+                <h2 class="text-2xl font-bold font-luxury text-gray-800">Planning des Soins</h2>
+                <input type="date" id="currentDate" onchange="renderTimeline()" 
+                       class="text-sm font-medium text-[#c5a059] bg-transparent border-none outline-none cursor-pointer">
+            </div>
+            <button onclick="openModalForSlot('10:00', staffList[0]?.id)" class="bg-black text-white px-6 py-3 rounded-2xl text-xs font-bold flex items-center gap-2 hover:bg-gray-800 transition">
+                <i data-lucide="plus" class="w-4 h-4 text-[#c5a059]"></i> Nouveau RDV
+            </button>
+        </header>
+
+        <section class="flex-1 overflow-y-auto p-8 bg-white m-6 rounded-[2.5rem] border border-gray-100 shadow-sm">
+            <div id="timeline" class="min-w-[800px]"></div>
+        </section>
+    </main>
+
+    <!-- UNIFIED MODAL (Create, Edit, Delete) -->
+    <div id="rdvModal" class="fixed inset-0 bg-black/30 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl">
+            <h3 id="modalTitle" class="text-2xl font-bold font-luxury mb-6">Nouveau Rendez-vous</h3>
+            <div class="space-y-4">
+                <input type="text" id="clientName" placeholder="Nom du Client" class="w-full p-4 bg-gray-50 rounded-2xl outline-none focus:ring-2 focus:ring-[#c5a059]/30">
+                <select id="staffSelect" class="w-full p-4 bg-gray-50 rounded-2xl outline-none focus:ring-2 focus:ring-[#c5a059]/30"></select>
+                <select id="newService" class="w-full p-4 bg-gray-50 rounded-2xl outline-none focus:ring-2 focus:ring-[#c5a059]/30">
+                    <option value="Aucun">Sélectionner un service...</option>
+                    
+                    <!-- ==================== HYDRAFACIAL ==================== -->
+                    <optgroup label="HYDRAFACIAL">
+                        <option value="Hydrafacial Coréen">Hydrafacial Coréen (350 DH)</option>
+                        <option value="Hydrafacial The Ordinary">Hydrafacial The Ordinary (350 DH)</option>
+                        <option value="Hydrafacial BIO">Hydrafacial BIO (350 DH)</option>
+                        <option value="Hydrafacial Anti-acne">Hydrafacial Anti-acne (450 DH)</option>
+                        <option value="Hydrafacial FILORGA">Hydrafacial FILORGA (500 DH)</option>
+                        <option value="Hydrafacial Grains de Melia">Hydrafacial Grains de Melia (600 DH)</option>
+                    </optgroup>
+
+                    <!-- ==================== HEADSPA ==================== -->
+                    <optgroup label="HEADSPA">
+                        <option value="Headspa Découverte">Headspa - Pack Découverte (350 DH)</option>
+                        <option value="Headspa Chute">Headspa - Pack Chute (400 DH)</option>
+                        <option value="Headspa Pellicule">Headspa - Pack Pellicule (400 DH)</option>
+                        <option value="Headspa Eczéma">Headspa - Pack Eczéma (500 DH)</option>
+                        <option value="Headspa Psoriasis">Headspa - Pack Psoriasis (500 DH)</option>
+                        <option value="Headspa VIP">Headspa - Pack VIP (500 DH)</option>
+                        <option value="Headspa Kerastase">Headspa - Pack Kerastase (550 DH)</option>
+                    </optgroup>
+
+                    <!-- ==================== LASER ==================== -->
+                    <optgroup label="LASER">
+                        <option value="Laser Aisselles 1">Laser - Aisselles 1 séance (300 DH)</option>
+                        <option value="Laser Aisselles 3">Laser - Aisselles 3 séances (550 DH)</option>
+                        <option value="Laser Aisselles 6">Laser - Aisselles 6 séances (1000 DH)</option>
+                        <option value="Laser Maillot 1">Laser - Maillot intégrale 1 séance (400 DH)</option>
+                        <option value="Laser Maillot 6">Laser - Maillot intégrale 6 séances (1700 DH)</option>
+                        <option value="Laser Visage 1">Laser - Visage 1 séance (400 DH)</option>
+                        <option value="Laser Visage 6">Laser - Visage 6 séances (1700 DH)</option>
+                        <option value="Laser Duvet 1">Laser - Duvet 1 séance (150 DH)</option>
+                        <option value="Laser Duvet 6">Laser - Duvet 6 séances (700 DH)</option>
+                        <option value="Laser Menton 1">Laser - Menton 1 séance (150 DH)</option>
+                        <option value="Laser Menton 6">Laser - Menton 6 séances (700 DH)</option>
+                        <option value="Laser Demi bras 1">Laser - Demi bras 1 séance (400 DH)</option>
+                        <option value="Laser Demi bras 6">Laser - Demi bras 6 séances (2000 DH)</option>
+                        <option value="Laser Bras complet 1">Laser - Bras complet 1 séance (600 DH)</option>
+                        <option value="Laser Bras complet 6">Laser - Bras complet 6 séances (2900 DH)</option>
+                        <option value="Laser Demi jambes 6">Laser - Demi jambes 6 séances (2300 DH)</option>
+                        <option value="Laser Jambes complètes 6">Laser - Jambes complètes 6 séances (2900 DH)</option>
+                        <option value="Laser Corps complet 6">Laser - Corps complet 6 séances (6500 DH)</option>
+                        <option value="Laser Corps complet 1 an">Laser - Corps complet 1 an illimité (7500 DH)</option>
+                    </optgroup>
+
+                    <!-- ==================== MICRONEEDLING & MESOHAIR ==================== -->
+                    <optgroup label="AUTRES SOINS">
+                        <option value="Microneedling">Microneedling (500 DH)</option>
+                        <option value="Microneedling + PRP">Microneedling + PRP Visage (700 DH)</option>
+                        <option value="Lip Booster">Lip Booster (200 DH)</option>
+                        <option value="Oxygen Skin Boost">Oxygen Skin Boost (700 DH)</option>
+                        <option value="PRP + Mesohair">PRP + Mesohair (900 DH)</option>
+                        <option value="Mesohair">Mesohair (400 DH)</option>
+                    </optgroup>
+                </select>
+                <input type="date" id="rdvDate" class="w-full p-4 bg-gray-50 rounded-2xl outline-none focus:ring-2 focus:ring-[#c5a059]/30">
+                <input type="time" id="rdvTime" class="w-full p-4 bg-gray-50 rounded-2xl outline-none focus:ring-2 focus:ring-[#c5a059]/30">
+                
+                <div class="pt-4 flex gap-3">
+                    <button onclick="toggleModal(false)" class="flex-1 py-3 text-gray-500 font-bold hover:bg-gray-50 rounded-xl transition text-sm">Annuler</button>
+                    <!-- DELETE BUTTON (Hidden by default) -->
+                    <button id="deleteBtn" onclick="deleteRdv()" class="hidden flex-1 py-3 bg-red-50 text-red-600 rounded-xl font-bold hover:bg-red-100 transition text-sm">Supprimer</button>
+                    <button onclick="saveRdv()" class="flex-[2] py-3 bg-black text-white rounded-xl font-bold shadow-lg active:scale-95 transition text-sm">Enregistrer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+    import { db } from '../firebase-config.js';
+    import { collection, onSnapshot, query, where, addDoc, updateDoc, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    let appointments = [];
+    let staffList = JSON.parse(localStorage.getItem('granParaStaff')) || [{id: '1', name: 'Fatima Alami'}];
+    const hours = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
+    let currentEditingId = null;
+    let unsubscribe = null;
+
+    window.renderTimeline = function() {
+        const selectedDate = document.getElementById('currentDate').value;
+        const timeline = document.getElementById('timeline');
+        if (unsubscribe) unsubscribe();
+
+        const q = query(collection(db, "bookings"), where("date", "==", selectedDate));
+        unsubscribe = onSnapshot(q, (snapshot) => {
+            appointments = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            drawGrid();
+        });
+    }
+
+    function drawGrid() {
+        const timeline = document.getElementById('timeline');
+        timeline.innerHTML = '';
+        const header = document.createElement('div');
+        header.className = "grid border-b sticky top-0 bg-white z-10";
+        header.style.gridTemplateColumns = `100px repeat(${staffList.length}, minmax(200px, 1fr))`;
+        header.innerHTML = `<div class="p-4"></div>` + staffList.map(s => `<div class="p-4 font-bold text-sm text-[#c5a059]">${s.name}</div>`).join('');
+        timeline.appendChild(header);
+
+        hours.forEach(hour => {
+            const row = document.createElement('div');
+            row.className = "grid";
+            row.style.gridTemplateColumns = `100px repeat(${staffList.length}, minmax(200px, 1fr))`;
+            let rowHTML = `<div class="p-4 text-xs text-gray-300 font-bold border-r">${hour}</div>`;
+            
+            staffList.forEach(s => {
+                const rdv = appointments.find(a => a.time === hour && a.specialist === s.name);
+                
+                rowHTML += `
+                    <div class="slot border-r relative hover:bg-gray-50 cursor-pointer" onclick="window.openModalForSlot('${hour}', '${s.name}')">
+                        ${rdv ? `
+                        <div onclick="window.openEditModal('${rdv.id}', event)" class="absolute inset-1 bg-[#fcfaf7] border-l-4 border-[#c5a059] flex flex-col justify-start rounded-lg p-1.5 shadow-sm z-20 overflow-hidden hover:bg-[#f5f0e6] transition-colors">
+                            <span class="text-[11px] font-bold text-gray-800 leading-tight">${rdv.clientName}</span>
+                            <span class="text-[9px] text-gray-500 font-medium truncate mt-0.5 uppercase tracking-wide">${rdv.service && rdv.service !== 'Aucun' ? rdv.service : 'SANS SERVICE'}</span>
+                        </div>
+                        ` : ''}
+                    </div>`;
+            });
+            row.innerHTML = rowHTML;
+            timeline.appendChild(row);
+        });
+        if(window.lucide) lucide.createIcons();
+    }
+
+    window.saveRdv = async function() {
+        const client = document.getElementById('clientName').value;
+        const staff = document.getElementById('staffSelect').value;
+        const date = document.getElementById('rdvDate').value;
+        const time = document.getElementById('rdvTime').value;
+        const service = document.getElementById('newService').value;
+
+        if(!client || !date || !time) return alert("Veuillez remplir tous les champs obligatoires !");
+
+        try {
+            if (currentEditingId) {
+                await updateDoc(doc(db, "bookings", currentEditingId), { clientName: client, specialist: staff, date, time, service });
+            } else {
+                await addDoc(collection(db, "bookings"), { clientName: client, specialist: staff, date, time, service, status: "Confirmé" });
+            }
+            window.toggleModal(false);
+        } catch (e) { 
+            console.error(e);
+            alert("Erreur lors de la sauvegarde."); 
+        }
+    }
+
+    window.deleteRdv = async function() {
+        if(!confirm("Êtes-vous sûr de vouloir supprimer ce rendez-vous ?")) return;
+        try {
+            await deleteDoc(doc(db, "bookings", currentEditingId));
+            window.toggleModal(false);
+        } catch (e) {
+            console.error(e);
+            alert("Erreur lors de la suppression."); 
+        }
+    }
+
+    window.toggleModal = (s) => document.getElementById('rdvModal').classList.toggle('hidden', !s);
+    
+    window.openModalForSlot = (t, s) => { 
+        currentEditingId = null; 
+        document.getElementById('modalTitle').innerText = "Nouveau Rendez-vous";
+        document.getElementById('clientName').value = ''; 
+        document.getElementById('newService').value = 'Aucun';
+        document.getElementById('rdvTime').value = t; 
+        document.getElementById('staffSelect').value = s; 
+        document.getElementById('rdvDate').value = document.getElementById('currentDate').value; 
+        document.getElementById('deleteBtn').classList.add('hidden'); 
+        window.toggleModal(true); 
+    };
+
+    window.openEditModal = (id, e) => { 
+        e.stopPropagation(); 
+        currentEditingId = id; 
+        const rdv = appointments.find(a => a.id === id); 
+        if(rdv) { 
+            document.getElementById('modalTitle').innerText = "Modifier Rendez-vous";
+            document.getElementById('clientName').value = rdv.clientName; 
+            document.getElementById('rdvTime').value = rdv.time; 
+            document.getElementById('staffSelect').value = rdv.specialist; 
+            document.getElementById('rdvDate').value = rdv.date; 
+            document.getElementById('newService').value = rdv.service || 'Aucun';
+            document.getElementById('deleteBtn').classList.remove('hidden'); 
+            window.toggleModal(true); 
+        } 
+    };
+
+    document.getElementById('currentDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('staffSelect').innerHTML = staffList.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+    window.renderTimeline();
+
+    </script>
+</body>
+</html>
